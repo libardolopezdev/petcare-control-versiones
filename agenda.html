@@ -82,81 +82,26 @@
                     <h2 id="titulo-resumen">Resumen de hoy</h2>
                     <div class="resumen">
                         <div class="resumen__dato resumen__dato--destacado">
-                            <span class="resumen__numero">4</span>
-                            <span>Citas hoy</span>
+                            <span class="resumen__numero" id="contador-citas">0</span>
+                            <span>Citas activas</span>
                         </div>
                         <div class="resumen__dato">
-                            <span class="resumen__numero">2</span>
+                            <span class="resumen__numero" id="contador-por-confirmar">0</span>
                             <span>Por confirmar</span>
                         </div>
                         <div class="resumen__dato">
-                            <span class="resumen__numero">18</span>
-                            <span>Atendidas en octubre</span>
+                            <span class="resumen__numero" id="contador-atendidas">0</span>
+                            <span>Atendidas</span>
                         </div>
                     </div>
                 </section>
 
                 <!-- MOLÉCULA: Filas de agenda -->
                 <section class="seccion" aria-labelledby="titulo-agenda">
-                    <h2 id="titulo-agenda">Citas de hoy</h2>
+                    <h2 id="titulo-agenda">Próximas citas</h2>
 
-                    <ol class="agenda">
-                        <li class="fila-agenda">
-                            <span class="fila-agenda__hora">7:00 <small>a. m.</small></span>
-                            <div class="fila-agenda__cita">
-                                <strong>Rocky, paseo de 1 hora</strong>
-                                <span>Juan Pérez · Criollo</span>
-                            </div>
-                            <div class="fila-agenda__acciones">
-                                <span class="chip chip--confirmada">Confirmada</span>
-                                <button class="boton boton--secundario boton--pequeno" type="button"
-                                    data-estado="atendida">Marcar como atendida</button>
-                            </div>
-                        </li>
-
-                        <li class="fila-agenda">
-                            <span class="fila-agenda__hora">8:00 <small>a. m.</small></span>
-                            <div class="fila-agenda__cita">
-                                <strong>Max, paseo de 1 hora</strong>
-                                <span>Laura García · Golden retriever</span>
-                            </div>
-                            <div class="fila-agenda__acciones">
-                                <span class="chip chip--confirmada">Confirmada</span>
-                                <button class="boton boton--secundario boton--pequeno" type="button"
-                                    data-estado="atendida">Marcar como atendida</button>
-                            </div>
-                        </li>
-
-                        <li class="fila-agenda">
-                            <span class="fila-agenda__hora">10:00 <small>a. m.</small></span>
-                            <div class="fila-agenda__cita">
-                                <strong>Toby, paseo de 1 hora</strong>
-                                <span>Ana Ruiz · Beagle</span>
-                            </div>
-                            <div class="fila-agenda__acciones">
-                                <span class="chip chip--pendiente">Pendiente</span>
-                                <button class="boton boton--principal boton--pequeno" type="button"
-                                    data-estado="confirmada">Aceptar</button>
-                                <button class="boton boton--peligro boton--pequeno" type="button"
-                                    data-estado="rechazada">Rechazar</button>
-                            </div>
-                        </li>
-
-                        <li class="fila-agenda">
-                            <span class="fila-agenda__hora">5:00 <small>p. m.</small></span>
-                            <div class="fila-agenda__cita">
-                                <strong>Kira, paseo de 1 hora</strong>
-                                <span>Mateo Díaz · Labrador</span>
-                            </div>
-                            <div class="fila-agenda__acciones">
-                                <span class="chip chip--pendiente">Pendiente</span>
-                                <button class="boton boton--principal boton--pequeno" type="button"
-                                    data-estado="confirmada">Aceptar</button>
-                                <button class="boton boton--peligro boton--pequeno" type="button"
-                                    data-estado="rechazada">Rechazar</button>
-                            </div>
-                        </li>
-                    </ol>
+                    <!-- Las citas se cargan desde petcare_reservas (js/agenda.js) -->
+                    <ol class="agenda" id="lista-agenda"></ol>
                 </section>
             </div>
 
@@ -221,6 +166,8 @@
 
     <script src="js/app.js"></script>
     <script src="js/horarios.js"></script>
+    <script src="js/reglas-agenda.js"></script>
+    <script src="js/agenda.js"></script>
 </body>
 
 </html>

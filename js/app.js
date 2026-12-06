@@ -278,51 +278,7 @@
             reiniciarSeleccion();
         });
     }
-    /* ==========================================================================
-       Agenda del proveedor: aceptar, rechazar y marcar como atendida
-       ========================================================================== */
-    const TEXTO_ESTADO = {
-        confirmada: 'Confirmada',
-        rechazada: 'Rechazada',
-        atendida: 'Atendida'
-    };
-
-    const AVISO_ESTADO = {
-        confirmada: 'Cita aceptada. Se le avisó al propietario.',
-        rechazada: 'Cita rechazada. Se le avisó al propietario.',
-        atendida: 'Servicio marcado como atendido. Ya aparece en el historial.'
-    };
-
-    document.addEventListener('click', function (evento) {
-        const boton = evento.target.closest('[data-estado]');
-        if (!boton) return;
-
-        const fila = boton.closest('.fila-agenda');
-        if (!fila) return;
-
-        const estado = boton.dataset.estado;
-        const chip = fila.querySelector('.chip');
-        const acciones = fila.querySelector('.fila-agenda__acciones');
-
-        chip.className = 'chip chip--' + estado;
-        chip.textContent = TEXTO_ESTADO[estado];
-
-        acciones.querySelectorAll('[data-estado]').forEach(function (b) {
-            b.remove();
-        });
-
-        // Una cita confirmada queda lista para marcarse como atendida
-        if (estado === 'confirmada') {
-            const siguiente = document.createElement('button');
-            siguiente.type = 'button';
-            siguiente.className = 'boton boton--secundario boton--pequeno';
-            siguiente.dataset.estado = 'atendida';
-            siguiente.textContent = 'Marcar como atendida';
-            acciones.appendChild(siguiente);
-        }
-
-        mostrarAviso(AVISO_ESTADO[estado]);
-    });
+    /* La agenda del proveedor pasó a js/agenda.js (Actividad 6, reingeniería). */
 
     /* ==========================================================================
        Avisos genéricos: cualquier botón con data-aviso="mensaje"
