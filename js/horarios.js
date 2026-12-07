@@ -7,16 +7,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const CLAVE_STORAGE = "petcare_horarios";
 
-    const horariosIniciales = [
-        { dia: "Lunes", inicio: "06:00", fin: "12:00", activo: true },
-        { dia: "Martes", inicio: "06:00", fin: "12:00", activo: true },
-        { dia: "Miércoles", inicio: "06:00", fin: "12:00", activo: true },
-        { dia: "Jueves", inicio: "06:00", fin: "12:00", activo: true },
-        { dia: "Viernes", inicio: "06:00", fin: "12:00", activo: true },
-        { dia: "Sábado", inicio: "07:00", fin: "18:00", activo: true },
-        { dia: "Domingo", inicio: "08:00", fin: "12:00", activo: false }
-    ];
-
     const lista = document.getElementById("lista-horarios");
     const formulario = document.getElementById("form-horarios");
     const modal = document.getElementById("modal-horarios");
@@ -43,7 +33,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return horariosIniciales.map(horario => ({ ...horario }));
     }
 
-    let horarios = cargarHorarios();
+    let horarios = Disponibilidad.cargarHorarios();
 
     // Mostrar los horarios actuales.
     function mostrarHorarios() {
@@ -75,7 +65,7 @@ document.addEventListener("DOMContentLoaded", () => {
             fila.className = "horario-fila";
 
             fila.innerHTML = `
-                <strong>${horariosIniciales[indice].dia}</strong>
+                <strong>${horario.dia}</strong>
 
                 <label class="horario-estado">
                     <input type="checkbox"

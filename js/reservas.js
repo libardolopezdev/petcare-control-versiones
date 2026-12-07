@@ -132,8 +132,23 @@
                 if (!horario || !mascota || !proveedor) throw new Error('Selección incompleta.');
                 const horas = Number(horario[1]) % 12 + (horario[3] === 'p' ? 12 : 0);
                 const hora = String(horas).padStart(2, '0') + ':' + horario[2];
+
                 // La pantalla Buscar presenta una fecha fija en esta maqueta.
                 const fecha = '2026-10-31';
+
+                // CP-04: validar la disponibilidad del proveedor.
+                const disponibilidad = Disponibilidad.validarReserva(
+                    proveedor,
+                    fecha,
+                    hora
+                );
+
+                if (!disponibilidad.disponible) {
+                aviso.textContent = disponibilidad.mensaje;
+                evento.stopImmediatePropagation();
+                    return;
+                }
+
                 const reservas = obtener();
                 if (reservas.some(r => activa(r) && r.proveedor === proveedor && r.fecha === fecha && r.hora === hora)) {
                     aviso.textContent = 'Ya existe una reserva activa con ese proveedor y horario.';

@@ -221,6 +221,15 @@
         const grupoFranjas = panelReserva.querySelector('.franjas');
         const botonSolicitar = panelReserva.querySelector('.boton--principal');
         let proveedorActual = 'Andrés Rojas';
+        const fechaReserva = '2026-10-31';
+
+        const franjasOriginales = Array.from(
+            grupoFranjas.querySelectorAll('.franja')
+        ).map(franja => ({
+            elemento: franja,
+            ocupada: franja.disabled,
+            etiqueta: franja.getAttribute('aria-label')
+        }));
 
         // El aviso de este botón lo maneja este bloque, no el genérico
         botonSolicitar.removeAttribute('data-aviso');
@@ -243,7 +252,64 @@
             ayuda.textContent = 'Elige un horario para continuar.';
         }
 
+
+        function actualizarDisponibilidad() {
+            franjasOriginales.forEach(function (datos) {
+                const franja = datos.elemento;
+
+                const horario = franja.textContent
+                    .replace(/\s+/g, '')
+                    .toLowerCase()
+                    .match(/^(\d{1,2}):(\d{2})([ap])\.m\.$/);
+
+                if (!horario) return;
+
+                const horas = Number(horario[1]) % 12 +
+                    (horario[3] === 'p' ? 12 : 0);
+
+                const hora = String(horas).padStart(2, '0') +
+                    ':' + horario[2];
+
+                const resultado = Disponibilidad.validarReserva(
+                    proveedorActual,
+                    fechaReserva,
+                    hora
+                );
+
+                franja.disabled = datos.ocupada || !resultado.disponible;
+                franja.setAttribute('aria-pressed', 'false');
+
+                if (!resultado.disponible) {
+                    franja.title = resultado.mensaje;
+                    franja.setAttribute(
+                        'aria-label',
+                    limpiarTexto(franja.textContent) +
+                        ', ' + resultado.mensaje
+                    );
+                } else {
+                    franja.removeAttribute('title');
+
+                    if (datos.etiqueta !== null) {
+                        franja.setAttribute('aria-label', datos.etiqueta);
+                    } else {
+                        franja.removeAttribute('aria-label');
+                    }
+                }
+            });
+
+            botonSolicitar.disabled = true;
+
+            const disponibles = grupoFranjas.querySelectorAll(
+                '.franja:not(:disabled)'
+            );
+
+            ayuda.textContent = disponibles.length > 0
+                ? 'Elige un horario para continuar.'
+                : 'El proveedor no tiene horarios disponibles para este día.';
+        }
+
         reiniciarSeleccion();
+        actualizarDisponibilidad();
 
         // Al elegir una franja se activa el botón
         grupoFranjas.addEventListener('click', function (evento) {
@@ -265,6 +331,7 @@
                 tituloReserva.textContent = 'Reservar con ' + nombre;
                 detalleReserva.textContent = precio ? categoria + ' · Desde ' + precio : categoria;
                 reiniciarSeleccion();
+                actualizarDisponibilidad();
             });
         });
 
