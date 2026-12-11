@@ -180,9 +180,27 @@
                         </select>
                     </div>
 
+
+                    <!-- Selector dinámico de fecha de reserva -->
+                    <div class="campo">
+                        <label class="campo__etiqueta" for="fecha-reserva">
+                            Fecha de la reserva
+                        </label>
+
+                        <input
+                            class="campo__entrada"
+                            type="date"
+                            id="fecha-reserva"
+                            name="fecha-reserva"
+                            required
+                        >
+                    </div>
+
                     <!-- ÁTOMO: Franjas horarias -->
                     <div class="campo">
-                        <p class="campo__etiqueta" id="etiqueta-horarios">Horarios del sábado 31 de octubre</p>
+                        <p class="campo__etiqueta" id="etiqueta-horarios">
+                            Horarios para la fecha seleccionada
+                        </p>
                         <div class="franjas" role="group" aria-labelledby="etiqueta-horarios">
                             <button class="franja" type="button" disabled aria-label="7:00 a. m., ocupado">7:00 a.
                                 m.</button>
@@ -210,6 +228,7 @@
 
     <script src="js/app.js"></script>
     <script src="js/mascotas.js"></script>
+    <script src="js/reglas-reservas.js"></script>
     <script src="js/reservas.js"></script>
 
 </body>
