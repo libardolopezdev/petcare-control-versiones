@@ -108,7 +108,7 @@ Es independiente de app.js.
     }
 
     /* ==========================================================================
-       buscar.html: selector de mascota en el panel de reserva
+        buscar.html: selector de mascota en el panel de reserva
        ========================================================================== */
     const selectorReserva = document.getElementById('mascota');
 
@@ -116,22 +116,62 @@ Es independiente de app.js.
         const guardadas = cargar();
         selectorReserva.textContent = '';
 
-        if (guardadas.length === 0) {
-            const opcion = document.createElement('option');
-            opcion.value = 'tu mascota';
-            opcion.textContent = 'Registra una mascota primero';
-            selectorReserva.appendChild(opcion);
-        }
+        // CP-03: la primera opción es un marcador vacío; sin elegir una
+        // mascota real no se puede solicitar la reserva
+        const marcador = document.createElement('option');
+        marcador.value = '';
+        marcador.textContent = guardadas.length === 0
+            ? 'Primero registra una mascota'
+            : 'Selecciona una mascota';
+        selectorReserva.appendChild(marcador);
+
         guardadas.forEach(function (m) {
             const opcion = document.createElement('option');
             opcion.value = m.nombre;
             opcion.textContent = m.nombre;
             selectorReserva.appendChild(opcion);
         });
+        selectorReserva.value = '';
+
+        // Mensaje de error del campo (mismo estilo que los demás formularios)
+        const campoReserva = selectorReserva.closest('.campo');
+        const errorReserva = document.createElement('p');
+        errorReserva.className = 'campo__error';
+        errorReserva.id = 'error-mascota';
+        errorReserva.hidden = true;
+        campoReserva.appendChild(errorReserva);
+        selectorReserva.setAttribute('aria-describedby', 'error-mascota');
+
+        function quitarErrorReserva() {
+            campoReserva.classList.remove('campo--error');
+            selectorReserva.removeAttribute('aria-invalid');
+            errorReserva.hidden = true;
+        }
+        selectorReserva.addEventListener('change', quitarErrorReserva);
+
+        // Se escucha en la fase de captura del panel para detener el clic
+        // antes de que app.js envíe la solicitud
+        const panelReservaMascota = document.getElementById('reserva');
+        if (panelReservaMascota) {
+            panelReservaMascota.addEventListener('click', function (evento) {
+                const boton = evento.target.closest('.boton--principal');
+                if (!boton || selectorReserva.value !== '') return;
+
+                evento.preventDefault();
+                evento.stopPropagation();
+                campoReserva.classList.add('campo--error');
+                selectorReserva.setAttribute('aria-invalid', 'true');
+                errorReserva.textContent = guardadas.length === 0
+                    ? 'Aún no tienes mascotas. Regístrala en "Mis mascotas" para reservar.'
+                    : 'Selecciona la mascota para la que es el servicio.';
+                errorReserva.hidden = false;
+                selectorReserva.focus();
+            }, true);
+        }
     }
 
     /* ==========================================================================
-       mascotas.html: lista y formulario
+        mascotas.html: lista y formulario
        ========================================================================== */
     const lista = document.getElementById('lista-mascotas');
     const form = document.getElementById('form-mascota');
