@@ -171,6 +171,9 @@
             if (ayuda) {
                 ayuda.textContent = 'Elige un horario para continuar.';
             }
+
+            // Actualizar disponibilidad después de inicializar o cambiar la fecha.
+            campoFecha.dispatchEvent(new Event('petcare:fecha-actualizada'));
         }
 
         campoFecha.addEventListener('change', actualizarFecha);
@@ -237,6 +240,13 @@
 
                 if (errorFecha) {
                     rechazar(errorFecha);
+                    return;
+                }
+
+                // CP-04: validar la disponibilidad con la fecha seleccionada.
+                const disponibilidad = Disponibilidad.validarReserva(proveedor, fecha, hora);
+                if (!disponibilidad.disponible) {
+                    rechazar(disponibilidad.mensaje);
                     return;
                 }
 
