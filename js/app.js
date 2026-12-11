@@ -221,7 +221,7 @@
         const grupoFranjas = panelReserva.querySelector('.franjas');
         const botonSolicitar = panelReserva.querySelector('.boton--principal');
         let proveedorActual = 'Andrés Rojas';
-        const fechaReserva = '2026-10-31';
+        const campoFecha = document.getElementById('fecha-reserva');
 
         const franjasOriginales = Array.from(
             grupoFranjas.querySelectorAll('.franja')
@@ -272,11 +272,11 @@
 
                 const resultado = Disponibilidad.validarReserva(
                     proveedorActual,
-                    fechaReserva,
+                    campoFecha?.value || '',
                     hora
                 );
 
-                franja.disabled = datos.ocupada || !resultado.disponible;
+                franja.disabled = !campoFecha?.value || datos.ocupada || !resultado.disponible;
                 franja.setAttribute('aria-pressed', 'false');
 
                 if (!resultado.disponible) {
@@ -303,11 +303,14 @@
                 '.franja:not(:disabled)'
             );
 
-            ayuda.textContent = disponibles.length > 0
+            ayuda.textContent = !campoFecha?.value
+                ? 'Selecciona una fecha para consultar horarios.'
+                : disponibles.length > 0
                 ? 'Elige un horario para continuar.'
                 : 'El proveedor no tiene horarios disponibles para este día.';
         }
 
+        campoFecha?.addEventListener('petcare:fecha-actualizada', actualizarDisponibilidad);
         reiniciarSeleccion();
         actualizarDisponibilidad();
 
