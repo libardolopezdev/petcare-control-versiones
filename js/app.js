@@ -221,6 +221,15 @@
         const grupoFranjas = panelReserva.querySelector('.franjas');
         const botonSolicitar = panelReserva.querySelector('.boton--principal');
         let proveedorActual = 'Andrés Rojas';
+        const campoFecha = document.getElementById('fecha-reserva');
+
+        const franjasOriginales = Array.from(
+            grupoFranjas.querySelectorAll('.franja')
+        ).map(franja => ({
+            elemento: franja,
+            ocupada: franja.disabled,
+            etiqueta: franja.getAttribute('aria-label')
+        }));
 
         // El aviso de este botón lo maneja este bloque, no el genérico
         botonSolicitar.removeAttribute('data-aviso');
@@ -243,7 +252,67 @@
             ayuda.textContent = 'Elige un horario para continuar.';
         }
 
+
+        function actualizarDisponibilidad() {
+            franjasOriginales.forEach(function (datos) {
+                const franja = datos.elemento;
+
+                const horario = franja.textContent
+                    .replace(/\s+/g, '')
+                    .toLowerCase()
+                    .match(/^(\d{1,2}):(\d{2})([ap])\.m\.$/);
+
+                if (!horario) return;
+
+                const horas = Number(horario[1]) % 12 +
+                    (horario[3] === 'p' ? 12 : 0);
+
+                const hora = String(horas).padStart(2, '0') +
+                    ':' + horario[2];
+
+                const resultado = Disponibilidad.validarReserva(
+                    proveedorActual,
+                    campoFecha?.value || '',
+                    hora
+                );
+
+                franja.disabled = !campoFecha?.value || datos.ocupada || !resultado.disponible;
+                franja.setAttribute('aria-pressed', 'false');
+
+                if (!resultado.disponible) {
+                    franja.title = resultado.mensaje;
+                    franja.setAttribute(
+                        'aria-label',
+                    limpiarTexto(franja.textContent) +
+                        ', ' + resultado.mensaje
+                    );
+                } else {
+                    franja.removeAttribute('title');
+
+                    if (datos.etiqueta !== null) {
+                        franja.setAttribute('aria-label', datos.etiqueta);
+                    } else {
+                        franja.removeAttribute('aria-label');
+                    }
+                }
+            });
+
+            botonSolicitar.disabled = true;
+
+            const disponibles = grupoFranjas.querySelectorAll(
+                '.franja:not(:disabled)'
+            );
+
+            ayuda.textContent = !campoFecha?.value
+                ? 'Selecciona una fecha para consultar horarios.'
+                : disponibles.length > 0
+                ? 'Elige un horario para continuar.'
+                : 'El proveedor no tiene horarios disponibles para este día.';
+        }
+
+        campoFecha?.addEventListener('petcare:fecha-actualizada', actualizarDisponibilidad);
         reiniciarSeleccion();
+        actualizarDisponibilidad();
 
         // Al elegir una franja se activa el botón
         grupoFranjas.addEventListener('click', function (evento) {
@@ -265,6 +334,7 @@
                 tituloReserva.textContent = 'Reservar con ' + nombre;
                 detalleReserva.textContent = precio ? categoria + ' · Desde ' + precio : categoria;
                 reiniciarSeleccion();
+                actualizarDisponibilidad();
             });
         });
 
@@ -278,51 +348,7 @@
             reiniciarSeleccion();
         });
     }
-    /* ==========================================================================
-       Agenda del proveedor: aceptar, rechazar y marcar como atendida
-       ========================================================================== */
-    const TEXTO_ESTADO = {
-        confirmada: 'Confirmada',
-        rechazada: 'Rechazada',
-        atendida: 'Atendida'
-    };
-
-    const AVISO_ESTADO = {
-        confirmada: 'Cita aceptada. Se le avisó al propietario.',
-        rechazada: 'Cita rechazada. Se le avisó al propietario.',
-        atendida: 'Servicio marcado como atendido. Ya aparece en el historial.'
-    };
-
-    document.addEventListener('click', function (evento) {
-        const boton = evento.target.closest('[data-estado]');
-        if (!boton) return;
-
-        const fila = boton.closest('.fila-agenda');
-        if (!fila) return;
-
-        const estado = boton.dataset.estado;
-        const chip = fila.querySelector('.chip');
-        const acciones = fila.querySelector('.fila-agenda__acciones');
-
-        chip.className = 'chip chip--' + estado;
-        chip.textContent = TEXTO_ESTADO[estado];
-
-        acciones.querySelectorAll('[data-estado]').forEach(function (b) {
-            b.remove();
-        });
-
-        // Una cita confirmada queda lista para marcarse como atendida
-        if (estado === 'confirmada') {
-            const siguiente = document.createElement('button');
-            siguiente.type = 'button';
-            siguiente.className = 'boton boton--secundario boton--pequeno';
-            siguiente.dataset.estado = 'atendida';
-            siguiente.textContent = 'Marcar como atendida';
-            acciones.appendChild(siguiente);
-        }
-
-        mostrarAviso(AVISO_ESTADO[estado]);
-    });
+    /* La agenda del proveedor pasó a js/agenda.js (Actividad 6, reingeniería). */
 
     /* ==========================================================================
        Avisos genéricos: cualquier botón con data-aviso="mensaje"
