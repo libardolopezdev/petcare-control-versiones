@@ -113,41 +113,191 @@
         catch (error) { mensaje.textContent = 'No se pudieron cargar las reservas. Revisa el almacenamiento del navegador.'; }
     }
 
+
+    /*
+     * Integración de las reglas de negocio con la interfaz.
+     * Reingeniería del módulo de reservas - Actividad 6.
+     */
+
     const panel = document.getElementById('reserva');
+
     if (panel) {
+
+        const reglas = globalThis.PetCareReglasReservas;
+        const campoFecha = document.getElementById('fecha-reserva');
+        const etiquetaHorarios = document.getElementById('etiqueta-horarios');
         const solicitar = panel.querySelector('.boton--principal');
+
         const aviso = elemento('p', '', 'texto-secundario');
         aviso.setAttribute('role', 'status');
         solicitar.after(aviso);
 
+        // Comprobar las dependencias del módulo.
+        if (!reglas || !campoFecha || !etiquetaHorarios) {
+            solicitar.disabled = true;
+            aviso.textContent = 'No se pudo inicializar el módulo de reservas.';
+
+            solicitar.addEventListener('click', function (evento) {
+                evento.stopImmediatePropagation();
+            }, true);
+
+            return;
+        }
+
+        // Inicializar el selector con la fecha local actual.
+        campoFecha.min = reglas.fechaLocal();
+        campoFecha.value = reglas.fechaLocal();
+
+        function actualizarFecha() {
+
+            campoFecha.min = reglas.fechaLocal();
+
+            etiquetaHorarios.textContent = campoFecha.value
+                ? 'Horarios para el ' + fechaVisible(campoFecha.value)
+                : 'Selecciona una fecha para consultar horarios';
+
+            // Reiniciar la selección al cambiar de fecha.
+            panel.querySelectorAll('.franja').forEach(franja => {
+                franja.setAttribute('aria-pressed', 'false');
+            });
+
+            solicitar.disabled = true;
+            aviso.textContent = '';
+
+            const ayuda = panel.querySelector(
+                '.texto-secundario[aria-live="polite"]'
+            );
+
+            if (ayuda) {
+                ayuda.textContent = 'Elige un horario para continuar.';
+            }
+
+            // Actualizar disponibilidad después de inicializar o cambiar la fecha.
+            campoFecha.dispatchEvent(new Event('petcare:fecha-actualizada'));
+        }
+
+        campoFecha.addEventListener('change', actualizarFecha);
+
+        actualizarFecha();
+
+        // Procesar la solicitud antes del aviso de confirmación.
         solicitar.addEventListener('click', function (evento) {
-            const franja = panel.querySelector('.franja[aria-pressed="true"]');
-            if (!franja || franja.disabled) return;
+
+            const franja = panel.querySelector(
+                '.franja[aria-pressed="true"]'
+            );
+
+            function rechazar(mensajeError) {
+                evento.stopImmediatePropagation();
+                aviso.textContent = mensajeError;
+            }
+
+            if (!franja || franja.disabled) {
+                rechazar('Selecciona un horario válido.');
+                return;
+            }
+
             const mascota = document.getElementById('mascota').value.trim();
-            const proveedor = document.getElementById('titulo-reserva').textContent.replace(/^Reservar con\s+/, '').trim();
-            const detalle = panel.querySelector('#titulo-reserva + .texto-secundario').textContent.toLowerCase();
-            const servicio = detalle.includes('veterinaria') ? 'Consulta' : detalle.includes('peluquer') ? 'Baño' : 'Paseo';
-            const horario = franja.textContent.replace(/\s+/g, '').toLowerCase().match(/^(\d{1,2}):(\d{2})([ap])\.m\.$/);
+
+            const proveedor = document.getElementById('titulo-reserva')
+                .textContent
+                .replace(/^Reservar con\s+/, '')
+                .trim();
+
+            const detalle = panel.querySelector(
+                '#titulo-reserva + .texto-secundario'
+            ).textContent.toLowerCase();
+
+            const servicio = detalle.includes('veterinaria')
+                ? 'Consulta'
+                : detalle.includes('peluquer')
+                    ? 'Baño'
+                    : 'Paseo';
+
+            const horario = franja.textContent
+                .replace(/\s+/g, '')
+                .toLowerCase()
+                .match(/^(\d{1,2}):(\d{2})([ap])\.m\.$/);
+
             try {
-                if (!horario || !mascota || !proveedor) throw new Error('Selección incompleta.');
-                const horas = Number(horario[1]) % 12 + (horario[3] === 'p' ? 12 : 0);
-                const hora = String(horas).padStart(2, '0') + ':' + horario[2];
-                // La pantalla Buscar presenta una fecha fija en esta maqueta.
-                const fecha = '2026-10-31';
-                const reservas = obtener();
-                if (reservas.some(r => activa(r) && r.proveedor === proveedor && r.fecha === fecha && r.hora === hora)) {
-                    aviso.textContent = 'Ya existe una reserva activa con ese proveedor y horario.';
-                    evento.stopImmediatePropagation();
+
+                if (!horario || !mascota || !proveedor) {
+                    rechazar('Completa los datos de la reserva.');
                     return;
                 }
-                const id = globalThis.crypto?.randomUUID?.() || Date.now() + '-' + Math.random().toString(36).slice(2);
-                reservas.push({ id, servicio, mascota, proveedor, fecha, hora, estado: 'Pendiente' });
+
+                const horas = Number(horario[1]) % 12
+                    + (horario[3] === 'p' ? 12 : 0);
+
+                const hora = String(horas).padStart(2, '0')
+                    + ':' + horario[2];
+
+                // Obtener la fecha seleccionada por el usuario.
+                const fecha = campoFecha.value;
+
+                // Aplicar las reglas de validación temporal.
+                const errorFecha = reglas.validarFechaHora(fecha, hora);
+
+                if (errorFecha) {
+                    rechazar(errorFecha);
+                    return;
+                }
+
+                // CP-04: validar la disponibilidad con la fecha seleccionada.
+                const disponibilidad = Disponibilidad.validarReserva(proveedor, fecha, hora);
+                if (!disponibilidad.disponible) {
+                    rechazar(disponibilidad.mensaje);
+                    return;
+                }
+
+                const reservas = obtener();
+
+                const nuevaReserva = {
+                    servicio,
+                    mascota,
+                    proveedor,
+                    fecha,
+                    hora,
+                    estado: 'Pendiente'
+                };
+
+                // Aplicar las reglas de duplicados y simultaneidad.
+                const errorConflicto = reglas.validarConflictos(
+                    reservas,
+                    nuevaReserva
+                );
+
+                if (errorConflicto) {
+                    rechazar(errorConflicto);
+                    return;
+                }
+
+                const id = globalThis.crypto?.randomUUID?.()
+                    || Date.now() + '-' + Math.random()
+                        .toString(36).slice(2);
+
+                // Guardar únicamente reservas validadas.
+                reservas.push({
+                    id,
+                    ...nuevaReserva
+                });
+
                 guardar(reservas);
-                aviso.textContent = 'Reserva guardada. Puedes consultarla en Mis reservas.';
+
+                aviso.textContent =
+                    'Reserva guardada. Puedes consultarla en Mis reservas.';
+
             } catch (error) {
-                evento.stopImmediatePropagation();
-                aviso.textContent = 'No fue posible guardar la reserva. Revisa la selección y el almacenamiento.';
+
+                rechazar(
+                    'No fue posible guardar la reserva. ' +
+                    'Revisa la selección y el almacenamiento.'
+                );
+
             }
+
         }, true);
+
     }
+
 })();
